@@ -1,7 +1,11 @@
 {% extends 'base.html' %}
 
 {% block title %}
-Food Truck Tracker (Admin)
+Equipment Tracker
+{% endblock %}
+
+{% block extra_head %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
 {% endblock %}
 
 
