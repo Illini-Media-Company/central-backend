@@ -15,74 +15,10 @@
 <div id="equipment-app" class="container py-4" data-api="{{ url_for('equipment_routes.listEquipment') }}">
     <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
         <h1 class="mb-0">Equipment Tracker</h1>
-        <button id="add-button" type="button" class="btn btn-primary">
-            Add equipment
-        </button>
+
     </div>
 
     <div id="message" class="alert" role="status" hidden></div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <label for="search" class="form-label">Search inventory</label>
-            <input id="search" class="form-control" type="search" placeholder="Name, barcode, or borrower">
-        </div>
-
-        <div class="col-md-6">
-            <form id="barcode-form">
-                <label for="lookup-barcode" class="form-label">
-                    Scan or enter a barcode
-                </label>
-                <div class="d-flex gap-2">
-                    {{ barcode_input("lookup-barcode", true) }}
-                    <button type="submit" class="btn btn-outline-primary">
-                        Find
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <section class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span id="inventory-count" aria-live="polite">Loading equipment…</span>
-            <button id="refresh-button" type="button" class="btn btn-sm btn-outline-secondary">
-                Refresh
-            </button>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th scope="col">Barcode</th>
-                        <th scope="col">Name</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Current / last borrower</th>
-                        <th scope="col">Value</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="equipment-rows">
-                    <tr>
-                        <td colspan="6" class="text-center py-4">Loading…</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section id="details-panel" class="card mb-4" hidden>
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h2 id="details-title" class="h5 mb-0">Equipment details</h2>
-            <button id="close-details" type="button" class="btn btn-sm btn-outline-secondary">
-                Close
-            </button>
-        </div>
-        <div class="card-body">
-            <dl id="details-list" class="row mb-0"></dl>
-        </div>
-    </section>
 
     <section id="equipment-panel" class="card mb-4" hidden>
         <div class="card-header">
@@ -166,41 +102,6 @@
                         Add equipment
                     </button>
                     <button id="cancel-equipment" type="button" class="btn btn-outline-secondary">
-                        Cancel
-                    </button>
-                </div>
-            </form>
-        </div>
-    </section>
-
-    <section id="checkout-panel" class="card mb-4" hidden>
-        <div class="card-header">
-            <h2 id="checkout-title" class="h5 mb-0">Check out equipment</h2>
-        </div>
-
-        <div class="card-body">
-            <form id="checkout-form">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label for="borrower-name" class="form-label">
-                            Borrower name
-                        </label>
-                        <input id="borrower-name" class="form-control" type="text" maxlength="500" required>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label for="borrower-email" class="form-label">
-                            Borrower email
-                        </label>
-                        <input id="borrower-email" class="form-control" type="email" maxlength="500" required>
-                    </div>
-                </div>
-
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary">
-                        Confirm checkout
-                    </button>
-                    <button id="cancel-checkout" type="button" class="btn btn-outline-secondary">
                         Cancel
                     </button>
                 </div>
