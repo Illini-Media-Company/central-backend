@@ -321,7 +321,8 @@ TOOLS_ADMIN_ACCESS_GROUPS = [
 ]  # Ability to add and modify tools that display on the index page
 
 EQUIPMENT_ACCESS_GROUP = [
-    "spand59@illinimedia.com",  # replace with the actual operations team group later
+    # replace with the actual operations team group
+    # example: "slackbot@illinimedia.com", "otheremail.illinimedia.com"
 ]
 
 # Slack channels (used by Slack bot)

@@ -17,6 +17,7 @@ from db.equipment import (
     AlreadyCheckedOut,
     NotCheckedOut,
     EquipmentRetired,
+    retire_equipment,
 )
 
 equipment_routes = Blueprint("equipment_routes", __name__, url_prefix="/equipment")
@@ -222,3 +223,21 @@ def returnEquipment(barcode_id):
         return {"error": str(e)}, 409
     except ValueError as e:
         return {"error": str(e)}, 400
+
+
+# delete
+@equipment_routes.route("/<barcode_id>/retire", methods=["POST"])
+@restrict_to(EQUIPMENT_ACCESS_GROUP)
+def retireEquipment(barcode_id):
+    try:
+        item = retire_equipment(
+            barcode_id=barcode_id,
+            updated_by=current_user.email,
+        )
+        return {"equipment": one_equipment_json(item)}, 200
+    except EquipmentNotFound as error:
+        return {"error": str(error)}, 404
+    except AlreadyCheckedOut:
+        return {"error": "Return this equipment before retiring it."}, 409
+    except ValueError as error:
+        return {"error": str(error)}, 400
