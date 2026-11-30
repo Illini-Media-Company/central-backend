@@ -1,0 +1,353 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    WPGU Song Removal Reports
+{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="/static/styles/styles_index.css">
+    <link rel="stylesheet" href="/static/macros/form.css">
+    <style>
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filters label { display: block; font-weight: bold; margin-bottom: 0.25rem; }
+
+        .filters input, .filters select {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--main-lt-gray-color);
+            border-radius: var(--main-border-radius);
+            font: inherit;
+        }
+
+        #summary { margin: 0 0 1rem; }
+
+        .group {
+            background-color: var(--main-bg-color);
+            border-radius: var(--main-border-radius);
+            box-shadow: var(--input-box-shadow);
+            margin-bottom: 0.75rem;
+        }
+
+        .group summary {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+        }
+
+        .group summary:hover { background-color: var(--main-extralight-color); }
+
+        .count-chip { font-size: 0.9rem; font-weight: bold; }
+        .count-chip.repeat { color: var(--imc-orange-500); }
+
+        .report {
+            padding: 0.75rem 1rem;
+            border-top: 1px solid var(--main-lt-gray-color);
+        }
+
+        .report-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .report p { margin: 0.35rem 0 0; }
+        .report .meta { font-size: 0.85rem; }
+        .report .details { white-space: pre-wrap; }
+        .report .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+
+        .status-label { font-weight: bold; margin: 0; }
+        .status-label.pending { color: var(--imc-orange-500); }
+        .status-label.in-progress { color: var(--blue-500); }
+        .status-label.actioned { color: var(--wpgu-green-500); }
+        .status-label.no-action { color: var(--main-lt-gray-color); }
+
+        @media (max-width: 768px) {
+            .filters { grid-template-columns: 1fr; }
+        }
+    </style>
+{% endblock %}
+
+{% import "macros/form.html" as form %}
+{% include "partials/loading.html" %}
+{% include "partials/button_alert.html" %}
+{% include "partials/text_alert.html" %}
+{% include "partials/text_entry_alert.html" %}
+{% include "partials/info_bar.html" %}
+
+{% block content %}
+<h1>WPGU Song Removal Reports</h1>
+
+<hr>
+
+<a style="text-decoration: none; display: block; color: inherit;" href="/wpgu-song-removal-requests/form" target="_blank">
+    <button class="button-secondary">Submit a Report</button>
+</a>
+
+<hr style="margin-bottom: 2rem;">
+
+<section class="section-container">
+    <div class="filters">
+        <div>
+            <label for="searchQuery">Search song, artist, or details</label>
+            <input type="search" id="searchQuery" placeholder="Search...">
+        </div>
+        <div>
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter">
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="in_progress">In progress</option>
+                <option value="actioned">Actioned</option>
+                <option value="no_action">No action</option>
+            </select>
+        </div>
+        <div>
+            <label for="reasonFilter">Reason</label>
+            <select id="reasonFilter">
+                <option value="">All reasons</option>
+                <option value="profanity_or_lyrics">Profanity or lyric content</option>
+                <option value="audio_defect">Audio defect</option>
+                <option value="inappropriate_content">Inappropriate content</option>
+                <option value="not_a_fit">Not a fit</option>
+                <option value="other">Other</option>
+            </select>
+        </div>
+    </div>
+
+    <p id="summary" role="status">Loading reports...</p>
+    <div id="results"></div>
+</section>
+
+<script>
+    const API = '/wpgu-song-removal-requests/api';
+    const CSRF = "{{ csrf_token() }}";
+
+    const REASONS = {
+        profanity_or_lyrics: 'Profanity or lyric content',
+        audio_defect: 'Audio defect',
+        inappropriate_content: 'Inappropriate content',
+        not_a_fit: 'Not a fit',
+        other: 'Other'
+    };
+    const STATUSES = {
+        pending: 'Pending',
+        in_progress: 'In progress',
+        actioned: 'Actioned',
+        no_action: 'No action'
+    };
+
+    const searchInput = document.getElementById('searchQuery');
+    const statusFilter = document.getElementById('statusFilter');
+    const reasonFilter = document.getElementById('reasonFilter');
+    const summary = document.getElementById('summary');
+    const results = document.getElementById('results');
+
+    // Builds elements with textContent only, so report text can never inject HTML.
+    function el(tag, props = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(props)) {
+            if (key === 'class') node.className = value;
+            else if (key === 'onclick') node.addEventListener('click', value);
+            else if (key === 'dataset') Object.assign(node.dataset, value);
+            else node.setAttribute(key, value);
+        }
+        for (const child of children.flat()) {
+            if (child === null || child === undefined || child === false) continue;
+            node.append(child.nodeType ? child : document.createTextNode(String(child)));
+        }
+        return node;
+    }
+
+    const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : '');
+
+    async function apiPost(path, payload = {}) {
+        showLoading('Processing request...');
+        try {
+            const response = await fetch(`${API}${path}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+                body: JSON.stringify(payload)
+            });
+            if (response.ok) return { ok: true };
+            let message = 'Something went wrong.';
+            try { message = (await response.json()).error || message; } catch (_) {}
+            return { ok: false, message };
+        } finally {
+            hideLoading();
+        }
+    }
+
+    async function runAction(path, payload, successMessage) {
+        const result = await apiPost(path, payload);
+        if (result.ok) {
+            showInfoBar(successMessage);
+            await loadReports();
+        } else {
+            await showTextAlert('There was an error:', result.message, 'Dismiss');
+        }
+    }
+
+    async function claimReport(r) {
+        const ok = await showButtonAlert('Claim Review', 'Claim this report for review?', 'Claim', 'Cancel');
+        if (ok) await runAction(`/reports/${r.uid}/claim`, {}, 'Report claimed.');
+    }
+
+    async function takeOverReport(r) {
+        const ok = await showButtonAlert(
+            'Take Over Review',
+            'This report is being reviewed by someone else. Take it over?',
+            'Take Over',
+            'Cancel'
+        );
+        if (ok) await runAction(`/reports/${r.uid}/take-over`, {}, 'You are now reviewing this report.');
+    }
+
+    async function resolveReport(r, status) {
+        const title = status === 'actioned' ? 'Mark as Actioned' : 'Mark as No Action';
+        const notes = await showTextEntryAlert(
+            title,
+            'Briefly explain what was reviewed or done (required). Resolved reports are final.',
+            'e.g. Removed the file and replaced it with the clean edit',
+            'Save',
+            'Cancel'
+        );
+        if (notes === false) return;
+        if (!notes || !notes.trim()) {
+            await showTextAlert('Notes required', 'Add a short note before resolving this report.', 'OK');
+            return;
+        }
+        await runAction(`/reports/${r.uid}/resolve`, { status, resolution_notes: notes.trim() }, 'Report updated.');
+    }
+
+    async function retrySlack(r) {
+        await runAction(`/reports/${r.uid}/retry-slack`, {}, 'Slack message updated.');
+    }
+
+    function actionButton(label, cls, handler) {
+        return el('button', { class: cls, type: 'button', onclick: handler }, label);
+    }
+
+    function renderReport(r) {
+        const actions = r.available_actions || [];
+        const buttons = [];
+        if (actions.includes('claim')) buttons.push(actionButton('Claim Review', 'button-primary', () => claimReport(r)));
+        if (actions.includes('take_over')) buttons.push(actionButton('Take Over', 'button-secondary', () => takeOverReport(r)));
+        if (actions.includes('resolve')) {
+            buttons.push(actionButton('Mark Actioned', 'button-primary', () => resolveReport(r, 'actioned')));
+            buttons.push(actionButton('No Action', 'button-secondary', () => resolveReport(r, 'no_action')));
+        }
+        if (actions.includes('retry_slack')) buttons.push(actionButton('Retry Slack', 'button-secondary', () => retrySlack(r)));
+
+        const submitter = (r.submitter_name || 'Unknown') + (r.submitter_email ? ` (${r.submitter_email})` : '');
+
+        return el('div', { class: 'report' },
+            el('div', { class: 'report-head' },
+                el('strong', {}, REASONS[r.reason] || r.reason),
+                el('p', { class: `status-label ${String(r.status).replace(/_/g, '-')}` }, STATUSES[r.status] || r.status)
+            ),
+            el('p', { class: 'meta' }, `Reported by ${submitter} on ${fmt(r.created_at)}`),
+            r.details ? el('p', { class: 'details' }, r.details) : el('p', { class: 'meta' }, 'No details given.'),
+            r.reviewer_name ? el('p', { class: 'meta' }, `Reviewer: ${r.reviewer_name}${r.updated_at ? ` · updated ${fmt(r.updated_at)}` : ''}`) : null,
+            r.resolution_notes ? el('p', { class: 'details' }, `Notes: ${r.resolution_notes}`) : null,
+            r.resolved_at ? el('p', { class: 'meta' }, `Resolved ${fmt(r.resolved_at)}`) : null,
+            buttons.length ? el('div', { class: 'actions' }, buttons) : null
+        );
+    }
+
+    function renderGroup(g, wasOpen) {
+        const title = `${g.song_name} — ${g.artist_name}${g.song_version ? ` (${g.song_version})` : ''}`;
+        const total = g.report_count;
+        const matching = g.matching_report_count;
+        const chipText = `${total} ${total === 1 ? 'report' : 'reports'}` +
+            (matching !== total ? ` · ${matching} match` : '');
+
+        const details = el('details', { class: 'group', dataset: { key: g.song_key } },
+            el('summary', {},
+                el('strong', {}, title),
+                el('span', { class: `count-chip${total > 1 ? ' repeat' : ''}` }, chipText)
+            ),
+            (g.reports || []).map(renderReport)
+        );
+        if (wasOpen) details.open = true;
+        return details;
+    }
+
+    let loadSeq = 0;
+
+    async function loadReports() {
+        const seq = ++loadSeq;
+        const params = new URLSearchParams();
+        if (searchInput.value.trim()) params.set('q', searchInput.value.trim());
+        if (statusFilter.value) params.set('status', statusFilter.value);
+        if (reasonFilter.value) params.set('reason', reasonFilter.value);
+
+        const openKeys = new Set(
+            Array.from(results.querySelectorAll('details[open]')).map((d) => d.dataset.key)
+        );
+
+        try {
+            const response = await fetch(`${API}/reports?${params}`, { headers: { Accept: 'application/json' } });
+            if (seq !== loadSeq) return;
+
+            if (response.status === 401) {
+                window.location.href = `/login?state=${encodeURIComponent(window.location.pathname)}`;
+                return;
+            }
+            if (response.status === 403) {
+                summary.textContent = "You don't have reviewer access. Ask a web developer to add you to the reviewer group.";
+                results.replaceChildren();
+                return;
+            }
+            if (!response.ok) {
+                let message = 'Reports did not load.';
+                try { message = (await response.json()).error || message; } catch (_) {}
+                summary.textContent = message;
+                results.replaceChildren();
+                return;
+            }
+
+            const data = await response.json();
+            if (seq !== loadSeq) return;
+
+            const groups = data.groups || [];
+            const count = data.matching_report_count ?? 0;
+            summary.textContent = `${count} ${count === 1 ? 'report' : 'reports'} across ${groups.length} ${groups.length === 1 ? 'song' : 'songs'}`;
+
+            if (!groups.length) {
+                const filtered = searchInput.value.trim() || statusFilter.value || reasonFilter.value;
+                results.replaceChildren(
+                    el('p', {}, filtered
+                        ? 'No reports match these filters. Clear a filter or change the search.'
+                        : 'No reports yet. New reports show up here when employees submit the form.')
+                );
+                return;
+            }
+
+            results.replaceChildren(...groups.map((g) => renderGroup(g, openKeys.has(g.song_key))));
+        } catch (error) {
+            console.error(error);
+            summary.textContent = 'Reports did not load. Refresh the page to try again.';
+        }
+    }
+
+    let searchTimer;
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadReports, 300);
+    });
+    statusFilter.addEventListener('change', loadReports);
+    reasonFilter.addEventListener('change', loadReports);
+
+    loadReports();
+</script>
+{% endblock %}

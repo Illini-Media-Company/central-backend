@@ -174,6 +174,7 @@ with InitTimer("Views"):
     )
     from views.song_request import song_request_routes
     from views.song_removal_request import song_removal_request_routes
+    from views.song_removal_pages import song_removal_page_routes
     from views.advertiser_metrics import advertiser_metrics_api_routes
 
 ################################################################################
@@ -213,6 +214,7 @@ app.register_blueprint(admin_calendar_routes)
 app.register_blueprint(public_calendar_api_routes)
 app.register_blueprint(song_request_routes)
 app.register_blueprint(song_removal_request_routes)
+app.register_blueprint(song_removal_page_routes)
 app.register_blueprint(advertiser_metrics_api_routes)
 logging.info("Done registering blueprints.")
 
