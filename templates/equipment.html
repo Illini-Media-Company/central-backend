@@ -9,15 +9,23 @@
 
 {% block extra_head %}
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/styles_equipment.css') }}">
 {% endblock %}
 
 {% block content %}
-<div id="equipment-app" class="container py-4" data-api="{{ url_for('equipment_routes.listEquipment') }}">
-    <div class="d-flex justify-content-between align-items-center gap-3 mb-4">
-        <h1 class="mb-0">Equipment Tracker</h1>
+<div id="equipment-app" class="container eq" data-api="{{ url_for('equipment_routes.listEquipment') }}">
+    {# ——— Page header ——— #}
+    <header class="eq-header">
+        <div class="eq-header-text">
+            <h1 class="eq-title"><i class="imc imc-arrowhead eq-arrow" aria-hidden="true"></i>equipment tracker</h1>
+            <p id="eq-summary" class="eq-subtitle">Loading equipment&hellip;</p>
+        </div>
+        <button id="eq-add" type="button" class="eq-btn eq-btn-primary">
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Add equipment
+        </button>
+    </header>
 
-    </div>
-
+    {# Page-level messages (successes and backend errors) #}
     <div id="message" class="alert" role="status" hidden></div>
 
     <section id="equipment-panel" class="card mb-4" hidden>
@@ -109,6 +117,47 @@
         </div>
     </section>
 
+    {# ——— Equipment table ——— #}
+    <section class="eq-section" aria-labelledby="eq-inventory-heading">
+        <div class="eq-section-header">
+            <h2 id="eq-inventory-heading" class="eq-heading"><i class="imc imc-arrowhead eq-arrow" aria-hidden="true"></i>inventory</h2>
+            <div class="eq-filters">
+                <div class="eq-search">
+                    <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                    <input id="eq-search" class="eq-input" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="Search or scan a barcode" aria-label="Search equipment or scan a barcode"
+                        aria-describedby="eq-search-help">
+                </div>
+                <select id="eq-status-filter" class="eq-input" aria-label="Filter by status">
+                    <option value="">All statuses</option>
+                    <option value="available">Available</option>
+                    <option value="checked_out">Checked out</option>
+                </select>
+            </div>
+        </div>
+        <p id="eq-search-help" class="eq-hint">
+            Search by name, barcode, borrower or kit item. Scan a label anytime, or type a barcode and press Enter, to open it.
+        </p>
+
+        <div class="eq-card">
+            <div class="eq-table-wrap">
+                <table class="eq-table" id="eq-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Current or last borrower</th>
+                            <th scope="col" class="num">Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="4" class="eq-empty">Loading&hellip;</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
     <noscript>
         <p class="alert alert-warning">
             Enable JavaScript to use the equipment tracker.
@@ -116,5 +165,99 @@
     </noscript>
 </div>
 
+{# ——— Item detail modal ——— #}
+<div class="modal fade" id="eq-detail-modal" tabindex="-1" aria-labelledby="eq-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content eq-modal">
+            <div class="modal-header">
+                <div>
+                    <h3 class="eq-heading" id="eq-detail-title"></h3>
+                    <p class="eq-barcode" id="eq-detail-barcode"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="eq-alert failed" id="eq-detail-error" role="alert" hidden></div>
+                <div id="eq-detail-body"></div>
+            </div>
+            <div class="modal-footer eq-modal-footer">
+                <button type="button" class="eq-btn-link" id="eq-detail-retire">
+                    <i class="bi bi-archive" aria-hidden="true"></i> Retire
+                </button>
+                <div class="eq-modal-actions">
+                    <button type="button" class="eq-btn eq-btn-secondary" id="eq-detail-edit">
+                        <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+                    </button>
+                    <button type="button" class="eq-btn eq-btn-primary" id="eq-detail-checkout">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Check out
+                    </button>
+                    <button type="button" class="eq-btn eq-btn-primary" id="eq-detail-return">
+                        <i class="bi bi-box-arrow-in-left" aria-hidden="true"></i> Return
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ——— Check out modal ——— #}
+<div class="modal fade" id="eq-checkout-modal" tabindex="-1" aria-labelledby="eq-checkout-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content eq-modal" id="eq-checkout-form" novalidate>
+            <div class="modal-header">
+                <div>
+                    <h3 class="eq-heading" id="eq-checkout-title">check out</h3>
+                    <p class="eq-barcode" id="eq-checkout-item"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body eq-form">
+                <div class="eq-alert failed" id="eq-checkout-error" role="alert" hidden></div>
+                <label for="eq-borrower-name" class="eq-label">Borrower name</label>
+                <input id="eq-borrower-name" class="eq-input" type="text" maxlength="500" autocomplete="off" required>
+                <label for="eq-borrower-email" class="eq-label">Borrower email</label>
+                <input id="eq-borrower-email" class="eq-input" type="email" maxlength="500" autocomplete="off"
+                    placeholder="name@illinimedia.com" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="eq-btn eq-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="eq-btn eq-btn-primary" id="eq-checkout-submit">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Check out
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{# ——— Return modal ——— #}
+<div class="modal fade" id="eq-return-modal" tabindex="-1" aria-labelledby="eq-return-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content eq-modal" id="eq-return-form" novalidate>
+            <div class="modal-header">
+                <div>
+                    <h3 class="eq-heading" id="eq-return-title">return</h3>
+                    <p class="eq-barcode" id="eq-return-item"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body eq-form">
+                <div class="eq-alert failed" id="eq-return-error" role="alert" hidden></div>
+                <p id="eq-return-text"></p>
+                <label class="eq-check">
+                    <input id="eq-return-confirm" type="checkbox" required>
+                    <span id="eq-return-confirm-label">Everything is back and in working condition</span>
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="eq-btn eq-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="eq-btn eq-btn-primary" id="eq-return-submit">
+                    <i class="bi bi-box-arrow-in-left" aria-hidden="true"></i> Confirm return
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script src="{{ url_for('static', filename='equipment.js') }}" defer></script>
+<script src="{{ url_for('static', filename='equipment_main.js') }}" defer></script>
 {% endblock %}
