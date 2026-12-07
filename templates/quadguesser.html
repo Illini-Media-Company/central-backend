@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}
+QuadGuesser Admin
+{% endblock %}
+
+{% include "partials/loading.html" %}
+{% include "partials/text_alert.html" %}
+{% include "partials/info_bar.html" %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="/static/macros/form.css">
+
+    <style>
+        .qg-location {
+            border: 1px solid var(--main-dk-gray-color);
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .qg-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .qg-row > div {
+            flex: 1;
+        }
+        .qg-help {
+            font-size: 0.9em;
+            color: gray;
+            margin: 0;
+        }
+        .qg-today {
+            font-weight: bold;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<h1>QuadGuesser Dashboard</h1>
+<p>Choose the five campus photos for each day of The Daily Illini's QuadGuesser game.</p>
+
+<hr>
+
+<section class="section-container" id="quad-days-section">
+    <div class="section-header">
+        <h2 style="margin-bottom: 0">This Week and Next</h2>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Set By</th>
+                    <th>Last Modified</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in days %}
+                    <tr>
+                        <td {% if d.date == today %}class="qg-today"{% endif %}>
+                            {{ d.date.strftime("%a %m/%d/%Y") }}{% if d.date == today %} (today){% endif %}
+                        </td>
+                        <td>
+                            {% if d.exists %}
+                                <span style="color: green; font-weight: bold;">Set</span>
+                            {% else %}
+                                <span style="color: gray;">Not Set</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if d.exists %}
+                                {{ d.data.created_by or 'Unknown' }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if d.exists and d.data.created_at %}
+                                {{ d.data.created_at|ap_datetime }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="button-primary" onclick="openQuadForm('{{ d.date.strftime('%Y-%m-%d') }}', {{ 'true' if d.exists else 'false' }})">
+                                {% if d.exists %}Edit{% else %}Set{% endif %}
+                            </button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="section-container" id="quad-form-section" style="display: none;">
+    <div style="margin-bottom: 1rem;">
+        <button class="button-bg-color" type="button" onclick="closeQuadForm()">&larr; Back</button>
+    </div>
+
+    <div class="section-header" style="flex-direction: column; align-items: baseline;">
+        <h2 style="margin-bottom: 0" id="form-title">Set QuadGuesser photos</h2>
+        <p style="margin-bottom: 0;">Enter all five locations. Players guess them in this order.</p>
+    </div>
+    <hr style="margin-top: 1rem;">
+
+    <div class="form-row" style="margin-bottom: 1rem;">
+        <div><label for="quad-date" class="field-label">Date</label></div>
+        <input type="text" id="quad-date" class="text-input" readonly>
+    </div>
+
+    {% for i in range(5) %}
+    <div class="qg-location">
+        <h3 style="margin: 0;">Photo {{ i + 1 }}</h3>
+
+        <div class="form-row">
+            <div><label for="loc-{{ i }}-image" class="field-label">Photo URL</label></div>
+            <input type="text" id="loc-{{ i }}-image" class="text-input" placeholder="https://...">
+        </div>
+
+        <div class="form-row">
+            <div><label for="loc-{{ i }}-name" class="field-label">Place name</label></div>
+            <input type="text" id="loc-{{ i }}-name" class="text-input" placeholder="Altgeld Hall">
+        </div>
+
+        <div class="form-row">
+            <div><label for="loc-{{ i }}-alt" class="field-label">Alt text</label></div>
+            <input type="text" id="loc-{{ i }}-alt" class="text-input" placeholder="A brick tower with a clock against a blue sky">
+            <p class="qg-help">Describe what is in the photo. Do not name the place, or it gives away the answer.</p>
+        </div>
+
+        <div class="qg-row">
+            <div class="form-row">
+                <div><label for="loc-{{ i }}-lat" class="field-label">Latitude</label></div>
+                <input type="text" id="loc-{{ i }}-lat" class="text-input" placeholder="40.1092">
+            </div>
+            <div class="form-row">
+                <div><label for="loc-{{ i }}-lng" class="field-label">Longitude</label></div>
+                <input type="text" id="loc-{{ i }}-lng" class="text-input" placeholder="-88.2272">
+            </div>
+        </div>
+        {% if i == 0 %}
+        <p class="qg-help">Tip: in Google Maps, right-click the exact spot and click the coordinates to copy them.</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <button type="button" class="button-primary" onclick="onSubmit()">Save Photos</button>
+</section>
+
+<script>
+    const scheduledDays = {
+        {% for d in days %}
+            "{{ d.date.strftime('%Y-%m-%d') }}": {{ d.data | tojson | safe if d.exists else 'null' }},
+        {% endfor %}
+    };
+
+    function field(i, name) {
+        return document.getElementById(`loc-${i}-${name}`);
+    }
+
+    function openQuadForm(dateStr, exists) {
+        document.getElementById('quad-days-section').style.display = 'none';
+        document.getElementById('quad-form-section').style.display = 'block';
+        document.getElementById('quad-date').value = dateStr;
+        document.getElementById('form-title').innerText =
+            (exists ? "Edit" : "Set") + " QuadGuesser photos for " + dateStr;
+
+        const data = scheduledDays[dateStr];
+        const saved = exists && data && data.locations ? data.locations : [];
+
+        for (let i = 0; i < 5; i++) {
+            const loc = saved[i] || {};
+            field(i, 'image').value = loc.image || "";
+            field(i, 'name').value = loc.name || "";
+            field(i, 'alt').value = loc.imageAlt || "";
+            field(i, 'lat').value = loc.lat ?? "";
+            field(i, 'lng').value = loc.lng ?? "";
+        }
+    }
+
+    function closeQuadForm() {
+        document.getElementById('quad-days-section').style.display = 'block';
+        document.getElementById('quad-form-section').style.display = 'none';
+    }
+
+    // Show the success bar after the page reloads
+    document.addEventListener("DOMContentLoaded", () => {
+        const msg = sessionStorage.getItem("infoBarMessage");
+        if (msg) {
+            showInfoBar(msg);
+            sessionStorage.removeItem("infoBarMessage");
+        }
+    });
+
+    async function onSubmit() {
+        showLoading("Submitting...");
+
+        const locations = [];
+        for (let i = 0; i < 5; i++) {
+            locations.push({
+                name: field(i, 'name').value.trim(),
+                image: field(i, 'image').value.trim(),
+                imageAlt: field(i, 'alt').value.trim(),
+                lat: parseFloat(field(i, 'lat').value),
+                lng: parseFloat(field(i, 'lng').value),
+            });
+        }
+
+        const payload = {
+            _csrf_token: "{{ csrf_token() }}",
+            date: document.getElementById('quad-date').value,
+            locations: locations,
+        };
+
+        const response = await fetch("/quadguesser/api/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        });
+
+        if (response.status !== 200) {
+            let message = "Something went wrong.";
+            try {
+                const err = await response.json();
+                message = err.error || message;
+            } catch (e) {}
+            await showTextAlert(
+                header = "There was an error:",
+                body = message,
+                buttonText = "Dismiss",
+            );
+            hideLoading();
+            return;
+        }
+
+        sessionStorage.setItem("infoBarMessage", "QuadGuesser photos saved.");
+        window.location.reload();
+    }
+</script>
+
+{% endblock %}

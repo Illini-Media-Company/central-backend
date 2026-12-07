@@ -1,6 +1,6 @@
 """
 
-Last modified by Jacob Slabosz April 9, 2026
+Last modified by Dennis Talpa on December 7, 2026
 """
 
 import logging
@@ -152,6 +152,7 @@ with InitTimer("Views"):
     from views.constant_contact import constant_contact_routes
     from views.illordle import illordle_routes
     from views.mini_crossword import mini_routes
+    from views.quadguesser import quadguesser_routes
     from views.socials import socials_routes
     from views.retool_apps import retool_routes
     from views.users import users_routes
@@ -192,6 +193,7 @@ app.register_blueprint(content_doc_routes)
 app.register_blueprint(constant_contact_routes)
 app.register_blueprint(illordle_routes)
 app.register_blueprint(mini_routes)
+app.register_blueprint(quadguesser_routes)
 app.register_blueprint(socials_routes)
 app.register_blueprint(retool_routes)
 app.register_blueprint(users_routes)
