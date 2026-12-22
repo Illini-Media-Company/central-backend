@@ -299,6 +299,17 @@ EMPLOYEE_GRAD_YEARS = [
 ]
 
 ################################################################################
+### EQUIPMENT TRACKER ##########################################################
+################################################################################
+
+# available: on the shelf, checked_out: with a borrower,
+# retired: gone for good (lost, broken, sold), hidden from the table but kept
+EQUIPMENT_STATUSES = ["available", "checked_out", "retired"]
+# Generated barcode IDs look like IMC-04821
+EQUIPMENT_BARCODE_PREFIX = "IMC-"
+EQUIPMENT_BARCODE_DIGITS = 5
+
+################################################################################
 
 # Lists of Google Groups that control access to APIs
 TOOLS_ADMIN_ACCESS_GROUPS = [
@@ -308,6 +319,8 @@ TOOLS_ADMIN_ACCESS_GROUPS = [
     "student-managers",
     "professional-staff",
 ]  # Ability to add and modify tools that display on the index page
+
+EQUIPMENT_ACCESS_GROUP = ["webdev", "imc-staff-webdev", "operations"]
 
 # Slack channels (used by Slack bot)
 IMC_GENERAL_ID = "C13TEC3QE" if ENV == "prod" else "C06GADGT60Z"
