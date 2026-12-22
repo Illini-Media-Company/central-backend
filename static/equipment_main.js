@@ -400,6 +400,7 @@
         byId("eq-detail-return").hidden = !isOut;
         byId("eq-detail-edit").hidden = retired;
         byId("eq-detail-retire").hidden = retired || isOut;
+        byId("eq-detail-restore").hidden = !retired;
     }
 
     function openDetail(item) {
@@ -455,6 +456,25 @@
         });
     });
 
+    byId("eq-detail-restore").addEventListener("click", event => {
+        const item = current;
+        const ok = window.confirm(
+            `Restore ${item.name} (${item.barcode_id})?\n\nIt will return to the active inventory as available.`
+        );
+        if (!ok) return;
+        withBusy(event.currentTarget, async () => {
+            try {
+                const result = await request(itemPath(item.barcode_id, "restore"), {});
+                upsert(result.equipment);
+                modals.detail.hide();
+                showMessage(`${item.name} was restored.`, true);
+            } catch (error) {
+                showError("eq-detail-error", error.message);
+                refreshItem(item.barcode_id);
+            }
+        });
+    });
+
     // ——— Check out ————————————————————————————————————————————————————————
 
     function prepareCheckout(item) {
@@ -478,7 +498,7 @@
             return;
         }
         if (!emailInput.checkValidity()) {
-            showError("eq-checkout-error", "Enter a valid email address.");
+            showError("eq-checkout-error", "Enter an IMC email address ending with @illinimedia.com.");
             emailInput.focus();
             return;
         }

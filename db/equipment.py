@@ -11,6 +11,7 @@ Last modified Nov. 16, 2026
 
 import contextlib
 import secrets
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -254,6 +255,16 @@ def _require(value, field):
     return value
 
 
+BORROWER_EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@illinimedia\.com$")
+
+
+def _validate_borrower_email(email):
+    email = _require(email, "borrower_email")
+    if not BORROWER_EMAIL_PATTERN.fullmatch(email):
+        raise ValueError("borrower_email must end with @illinimedia.com")
+    return email
+
+
 def _check_fields(fields):
     unknown = set(fields) - EDITABLE_FIELDS
     if unknown:
@@ -424,7 +435,7 @@ def check_out_equipment(barcode_id, borrower_name, borrower_email, processed_by)
     """
     barcode_id = normalize_barcode_id(barcode_id)
     borrower_name = _require(borrower_name, "borrower_name")
-    borrower_email = _require(borrower_email, "borrower_email")
+    borrower_email = _validate_borrower_email(borrower_email)
     processed_by = _require(processed_by, "processed_by")
     with _db_context():
         return _check_out(barcode_id, borrower_name, borrower_email, processed_by)

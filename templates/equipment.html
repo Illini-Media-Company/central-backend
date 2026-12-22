@@ -191,6 +191,9 @@
                 <button type="button" class="eq-btn-link" id="eq-detail-retire">
                     <i class="bi bi-archive" aria-hidden="true"></i> Retire
                 </button>
+                <button type="button" class="eq-btn-link" id="eq-detail-restore" hidden>
+                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restore
+                </button>
                 <div class="eq-modal-actions">
                     <button type="button" class="eq-btn eq-btn-secondary" id="eq-detail-edit">
                         <i class="bi bi-pencil" aria-hidden="true"></i> Edit
@@ -224,7 +227,7 @@
                 <input id="eq-borrower-name" class="eq-input" type="text" maxlength="500" autocomplete="off" required>
                 <label for="eq-borrower-email" class="eq-label">Borrower email</label>
                 <input id="eq-borrower-email" class="eq-input" type="email" maxlength="500" autocomplete="off"
-                    placeholder="name@illinimedia.com" required>
+                    placeholder="name@illinimedia.com" pattern="[A-Za-z0-9._%+-]+@illinimedia\.com" required>
             </div>
             <div class="modal-footer">
                 <button type="button" class="eq-btn eq-btn-secondary" data-bs-dismiss="modal">Cancel</button>

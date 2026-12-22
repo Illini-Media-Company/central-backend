@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, current_app
 from flask_login import current_user
 from math import isfinite
+import re
 from urllib.parse import urlsplit
 from constants import EQUIPMENT_ACCESS_GROUP
 from util.security import restrict_to
@@ -18,9 +19,12 @@ from db.equipment import (
     NotCheckedOut,
     EquipmentRetired,
     retire_equipment,
+    restore_equipment,
 )
 
 equipment_routes = Blueprint("equipment_routes", __name__, url_prefix="/equipment")
+
+BORROWER_EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@illinimedia\.com$")
 
 
 def validate_equipment_fields(data):
@@ -206,6 +210,12 @@ def checkoutEquipment(barcode_id):
     email = data.get("borrower_email")
     if not isinstance(name, str) or not isinstance(email, str):
         return {"error": "Name and email must be string objects"}, 400
+    name = name.strip()
+    email = email.strip()
+    if not name:
+        return {"error": "Borrower name is required"}, 400
+    if not BORROWER_EMAIL_PATTERN.fullmatch(email):
+        return {"error": "Borrower email must end with @illinimedia.com"}, 400
 
     try:
         item = check_out_equipment(
@@ -252,5 +262,20 @@ def retireEquipment(barcode_id):
         return {"error": str(error)}, 404
     except AlreadyCheckedOut:
         return {"error": "Return this equipment before retiring it."}, 409
+    except ValueError as error:
+        return {"error": str(error)}, 400
+
+
+@equipment_routes.route("/<barcode_id>/restore", methods=["POST"])
+@restrict_to(EQUIPMENT_ACCESS_GROUP)
+def restoreEquipment(barcode_id):
+    try:
+        item = restore_equipment(
+            barcode_id=barcode_id,
+            updated_by=current_user.email,
+        )
+        return {"equipment": one_equipment_json(item)}, 200
+    except EquipmentNotFound as error:
+        return {"error": str(error)}, 404
     except ValueError as error:
         return {"error": str(error)}, 400
