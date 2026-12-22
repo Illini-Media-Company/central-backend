@@ -119,6 +119,7 @@
         byId("equipment-contents").value =
             item?.kit_contents?.join("\n") ?? "";
         byId("equipment-value").value = item?.value ?? "";
+        byId("equipment-replacement-cost").value = item?.replacement_cost ?? "";
         byId("equipment-date").value = item?.purchase_date ?? "";
         byId("equipment-location").value = item?.purchase_location ?? "";
         byId("equipment-url").value = item?.purchase_url ?? "";
@@ -169,6 +170,9 @@
             value: byId("equipment-value").value === ""
                 ? null
                 : Number(byId("equipment-value").value),
+            replacement_cost: byId("equipment-replacement-cost").value === ""
+                ? null
+                : Number(byId("equipment-replacement-cost").value),
             purchase_date: byId("equipment-date").value || null,
             purchase_location: byId("equipment-location").value.trim(),
             purchase_url: byId("equipment-url").value.trim(),

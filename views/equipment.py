@@ -61,19 +61,32 @@ def validate_equipment_fields(data):
         fields["kit_contents"] = []
 
     # value
-    value = data.get("value")
-    if value is None or value == "":
-        fields["value"] = None
-    else:
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError("Value must be a number")
-        try:
-            value = float(value)
-        except (ValueError, OverflowError):
-            raise ValueError("Value must be a number.")
-        if not isfinite(value) or value < 0:
-            raise ValueError("Value must be finite and nonnegative")
-        fields["value"] = value
+    for field in ("value", "replacement_cost"):
+        value = data.get(field)
+        if value is None or value == "":
+            fields[field] = None
+        else:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(
+                    "Replacement cost must be a number"
+                    if field == "replacement_cost"
+                    else "Value must be a number"
+                )
+            try:
+                value = float(value)
+            except (ValueError, OverflowError):
+                raise ValueError(
+                    "Replacement cost must be a number"
+                    if field == "replacement_cost"
+                    else "Value must be a number"
+                )
+            if not isfinite(value) or value < 0:
+                raise ValueError(
+                    "Replacement cost must be finite and nonnegative"
+                    if field == "replacement_cost"
+                    else "Value must be finite and nonnegative"
+                )
+            fields[field] = value
 
     # purchase date
     purchase_date = data.get("purchase_date")

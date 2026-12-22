@@ -44,13 +44,6 @@ Home
         <h3>to the IMC Console</h3>
     </div>
 
-    {% if current_user.email in constants.EQUIPMENT_ACCESS_GROUP
-    or is_current_user_in_group(constants.EQUIPMENT_ACCESS_GROUP) %}
-    <a href="{{ url_for('equipment_routes.dashboard') }}" class="btn btn-primary my-3">
-        Equipment Tracker
-    </a>
-    {% endif %}
-
     <hr>
 
     {# Upcoming events section #}
@@ -142,10 +135,31 @@ Home
             </div>
         </div>
 
+        {% if current_user.email in constants.EQUIPMENT_ACCESS_GROUP
+        or is_current_user_in_group(constants.EQUIPMENT_ACCESS_GROUP) %}
+        <hr class="tool-category-divider">
+        <h3>Operations</h3>
+        <div class="tool-category">
+            <a href="{{ url_for('equipment_routes.dashboard') }}" target="_self"
+                class="tool-item-container" id="equipment-tracker-tool">
+                <div class="tool-item-header">
+                    <i class="bi bi-box-seam tool-item-icon"></i>
+                    <h4 style="margin-bottom: 0;">Equipment Tracker</h4>
+                </div>
+                <p style="margin-bottom: 0;">
+                    Track equipment, inventory, kits, and checkouts.
+                </p>
+            </a>
+        </div>
+        {% endif %}
+
         {% if not tools %}
+        {% if not (current_user.email in constants.EQUIPMENT_ACCESS_GROUP
+        or is_current_user_in_group(constants.EQUIPMENT_ACCESS_GROUP)) %}
         <div class="inner-container" style="align-items: center; text-align: center;">
             <p style="margin-bottom: 0;">You don't have access to any tools.</p>
         </div>
+        {% endif %}
         {% else %}
         {% for category, tools_list in tools.items() %}
         <hr class="tool-category-divider">
