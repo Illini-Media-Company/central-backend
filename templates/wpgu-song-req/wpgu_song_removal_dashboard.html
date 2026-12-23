@@ -27,6 +27,47 @@
 
         #summary { margin: 0 0 1rem; }
 
+        .status-lanes {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            align-items: start;
+        }
+
+        .status-lane {
+            min-width: 0;
+            background-color: var(--main-extralight-color);
+            border: 1px solid var(--main-lt-gray-color);
+            border-radius: var(--main-border-radius);
+            padding: 0.75rem;
+        }
+
+        .status-lane.pending { border-top: 4px solid var(--imc-orange-500); }
+        .status-lane.in-progress { border-top: 4px solid var(--blue-500); }
+        .status-lane.actioned { border-top: 4px solid var(--wpgu-green-500); }
+        .status-lane.no-action { border-top: 4px solid var(--main-lt-gray-color); }
+
+        .lane-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0 0 0.75rem;
+        }
+
+        .lane-heading h2 { margin: 0; font-size: 1.1rem; }
+        .lane-count {
+            min-width: 1.75rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 999px;
+            background-color: var(--main-bg-color);
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .status-lane .group { margin-bottom: 0.75rem; }
+        .status-lane-empty { margin: 0; font-size: 0.9rem; }
+
         .group {
             background-color: var(--main-bg-color);
             border-radius: var(--main-border-radius);
@@ -73,6 +114,7 @@
 
         @media (max-width: 768px) {
             .filters { grid-template-columns: 1fr; }
+            .status-lanes { grid-template-columns: 1fr; }
         }
     </style>
 {% endblock %}
@@ -141,9 +183,9 @@
     };
     const STATUSES = {
         pending: 'Pending',
-        in_progress: 'In progress',
+        in_progress: 'In Progress',
         actioned: 'Actioned',
-        no_action: 'No action'
+        no_action: 'No Action'
     };
 
     const searchInput = document.getElementById('searchQuery');
@@ -282,6 +324,41 @@
         return details;
     }
 
+    function renderStatusLane(status, openKeys) {
+        const laneGroups = (window.loadedGroups || [])
+            .map((group) => {
+                const laneReports = (group.reports || []).filter((report) => report.status === status);
+                if (!laneReports.length) return null;
+                return {
+                    ...group,
+                    report_count: laneReports.length,
+                    matching_report_count: laneReports.length,
+                    reports: laneReports
+                };
+            })
+            .filter(Boolean);
+
+        const laneCount = laneGroups.reduce(
+            (count, group) => count + group.reports.length,
+            0
+        );
+        const lane = el(
+            'section',
+            { class: `status-lane ${status.replace(/_/g, '-')}` },
+            el('div', { class: 'lane-heading' },
+                el('h2', {}, STATUSES[status]),
+                el('span', { class: 'lane-count' }, laneCount)
+            )
+        );
+
+        lane.append(
+            ...(laneGroups.length
+                ? laneGroups.map((group) => renderGroup(group, openKeys.has(group.song_key)))
+                : [el('p', { class: 'status-lane-empty' }, 'No reports in this status.')])
+        );
+        return lane;
+    }
+
     let loadSeq = 0;
 
     async function loadReports() {
@@ -320,6 +397,7 @@
             if (seq !== loadSeq) return;
 
             const groups = data.groups || [];
+            window.loadedGroups = groups;
             const count = data.matching_report_count ?? 0;
             summary.textContent = `${count} ${count === 1 ? 'report' : 'reports'} across ${groups.length} ${groups.length === 1 ? 'song' : 'songs'}`;
 
@@ -333,7 +411,17 @@
                 return;
             }
 
-            results.replaceChildren(...groups.map((g) => renderGroup(g, openKeys.has(g.song_key))));
+            const lanes = statusFilter.value
+                ? [renderStatusLane(statusFilter.value, openKeys)]
+                : [
+                    renderStatusLane('pending', openKeys),
+                    renderStatusLane('in_progress', openKeys),
+                    renderStatusLane('actioned', openKeys),
+                    renderStatusLane('no_action', openKeys)
+                ];
+            results.replaceChildren(
+                el('div', { class: 'status-lanes' }, lanes)
+            );
         } catch (error) {
             console.error(error);
             summary.textContent = 'Reports did not load. Refresh the page to try again.';
