@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>WPGU 107.1 | Report a Song</title>
+
+    <link rel="stylesheet" href="/static/globals.css">
+    <link rel="stylesheet" href="https://use.typekit.net/tid3tgd.css">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--black);
+            color: var(--gray-50);
+            font-family: "din-2014", sans-serif;
+            font-weight: 300;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem 1rem;
+        }
+
+        h1, h2, h3, label, .bold-text {
+            font-family: "din-2014", sans-serif;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .header-section { text-align: center; margin-bottom: 2rem; }
+
+        .header-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--wpgu-green-500);
+            text-transform: uppercase;
+        }
+
+        .header-section p {
+            color: var(--gray-600);
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        .form-container {
+            background-color: var(--wpgu-surface);
+            padding: 2.5rem;
+            border-radius: 8px;
+            border: 2px solid var(--gray-600);
+            box-shadow: 8px 8px 0px var(--wpgu-green-500);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .form-group { margin-bottom: 1.5rem; }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+            color: var(--gray-50);
+            text-transform: uppercase;
+        }
+
+        .optional-label {
+            text-transform: none;
+            color: var(--gray-600);
+            font-weight: 300;
+        }
+
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 2px solid var(--gray-600);
+            border-radius: 4px;
+            font-family: "din-2014", sans-serif;
+            font-weight: 300;
+            font-size: 1.05rem;
+            background-color: var(--black);
+            color: var(--gray-50);
+            transition: all 0.2s ease-in-out;
+        }
+
+        textarea { resize: vertical; min-height: 110px; }
+
+        input[type="text"]:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--wpgu-green-500);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+        }
+
+        input::placeholder, textarea::placeholder {
+            color: var(--gray-600);
+            font-style: italic;
+        }
+
+        .hint { font-size: 0.85rem; color: var(--gray-600); margin: 0.4rem 0 0; }
+
+        .form-error {
+            margin: 0 0 1.25rem;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--red-500);
+            border-radius: 4px;
+            color: var(--red-500);
+            font-weight: 700;
+        }
+        .form-error[hidden] { display: none; }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--wpgu-green-500);
+            color: var(--gray-900);
+            border: 2px solid var(--wpgu-green-500);
+            border-radius: 4px;
+            font-family: "din-2014", sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--gray-50);
+            border-color: var(--gray-50);
+            color: var(--gray-900);
+        }
+
+        button:disabled {
+            background-color: var(--gray-600);
+            border-color: var(--gray-600);
+            color: var(--black);
+            cursor: not-allowed;
+        }
+
+        #success-message { display: none; text-align: center; }
+
+        .success-text {
+            color: var(--gray-50);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            font-size: 1.4rem;
+        }
+
+        .success-sub { color: var(--gray-600); margin: 0 0 2rem; }
+
+        #reportAnotherBtn {
+            background-color: transparent;
+            color: var(--gray-50);
+            border: 2px solid var(--gray-50);
+        }
+
+        #reportAnotherBtn:hover {
+            background-color: var(--wpgu-green-500);
+            border-color: var(--wpgu-green-500);
+            color: var(--gray-900);
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="header-section">
+            <h2>Report a Song</h2>
+            <p>Flag a song already in rotation for review</p>
+        </div>
+
+        <form id="removalForm" novalidate>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+
+            <div class="form-group">
+                <label for="song_name">Song Title *</label>
+                <input type="text" id="song_name" name="song_name" placeholder="e.g. Mr. Brightside" required>
+            </div>
+
+            <div class="form-group">
+                <label for="artist_name">Artist *</label>
+                <input type="text" id="artist_name" name="artist_name" placeholder="e.g. The Killers" required>
+            </div>
+
+            <div class="form-group">
+                <label for="song_version">Version <span class="optional-label">(Optional)</span></label>
+                <input type="text" id="song_version" name="song_version" placeholder="e.g. Clean edit, remix, live">
+            </div>
+
+            <div class="form-group">
+                <label for="reason">Reason *</label>
+                <select id="reason" name="reason" required>
+                    <option value="">Choose a reason...</option>
+                    <option value="profanity_or_lyrics">Profanity or lyric content</option>
+                    <option value="audio_defect">Audio defect</option>
+                    <option value="inappropriate_content">Inappropriate content</option>
+                    <option value="not_a_fit">Not a fit</option>
+                    <option value="other">Other</option>
+                </select>
+                <p class="hint">"Not a fit" is saved as general programming feedback, not a removal request.</p>
+            </div>
+
+            <div class="form-group">
+                <label for="details">Details <span class="optional-label" id="details-note">(Optional)</span></label>
+                <textarea id="details" name="details" placeholder="Describe the problem, and where in the song if it's an audio defect"></textarea>
+            </div>
+
+            <button type="submit" id="submitBtn">Submit Report</button>
+        </form>
+
+        <div id="success-message">
+            <div class="success-text">Report submitted!</div>
+            <p class="success-sub">WPGU staff will review it. Reports never remove a song automatically.</p>
+            <button type="button" id="reportAnotherBtn">Report Another Song</button>
+        </div>
+    </div>
+
+    <script>
+        const API = '/wpgu-song-removal-requests/api';
+        const form = document.getElementById('removalForm');
+        const errorBox = document.getElementById('form-error');
+        const submitBtn = document.getElementById('submitBtn');
+        const successMessage = document.getElementById('success-message');
+        const reasonSelect = document.getElementById('reason');
+        const detailsNote = document.getElementById('details-note');
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.hidden = false;
+        }
+
+        reasonSelect.addEventListener('change', () => {
+            detailsNote.textContent = reasonSelect.value === 'other' ? '(Required for Other)' : '(Optional)';
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.hidden = true;
+
+            const song_name = document.getElementById('song_name').value.trim();
+            const artist_name = document.getElementById('artist_name').value.trim();
+            const song_version = document.getElementById('song_version').value.trim();
+            const reason = reasonSelect.value;
+            const details = document.getElementById('details').value.trim();
+
+            if (!song_name || !artist_name) return showError('Enter both the song title and the artist.');
+            if (!reason) return showError('Choose a reason.');
+            if (reason === 'other' && !details) return showError('Add details when you choose Other.');
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+            let succeeded = false;
+
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                const response = await fetch(`${API}/reports`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                    body: JSON.stringify({ song_name, artist_name, song_version, reason, details })
+                });
+
+                if (response.status === 401) {
+                    window.location.href = `/login?state=${encodeURIComponent(window.location.pathname)}`;
+                    return;
+                }
+
+                if (response.ok) {
+                    succeeded = true;
+                    form.style.display = 'none';
+                    successMessage.style.display = 'block';
+                } else {
+                    let message = 'There was an error submitting your report. Please try again.';
+                    try { message = (await response.json()).error || message; } catch (_) {}
+                    showError(message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('A network error occurred. Please try again.');
+            } finally {
+                if (!succeeded) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Submit Report';
+                }
+            }
+        });
+
+        document.getElementById('reportAnotherBtn').addEventListener('click', () => {
+            form.reset();
+            detailsNote.textContent = '(Optional)';
+            errorBox.hidden = true;
+            successMessage.style.display = 'none';
+            form.style.display = 'block';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Report';
+            document.getElementById('song_name').focus();
+        });
+    </script>
+</body>
+</html>
